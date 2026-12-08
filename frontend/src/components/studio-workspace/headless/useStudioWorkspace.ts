@@ -153,7 +153,10 @@ export function useStudioWorkspace() {
   );
 
   // ── Chat is the control plane: open it on mount (both compositions) ──
+  // AIPanel gates on editorStore.aiPanelOpen (width animates 0 ↔ clamp()),
+  // so that is the store to open; aiPanelStore.isOpen is kept in sync too.
   useEffect(() => {
+    useEditorStore.getState().setAIPanelOpen(true);
     useAIPanel.getState().setOpen(true);
   }, []);
 

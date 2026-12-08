@@ -30,7 +30,14 @@ const HIDDEN_PATHS = new Set<string>(["/signin", "/signup"]);
 
 function isEditorPath(pathname: string | null): boolean {
   if (!pathname) return false;
-  return pathname === "/editor" || pathname.startsWith("/editor/");
+  // Editor + Studio workspace are immersive surfaces with their own
+  // navigation chrome (the workspace mobile composition has its own tab bar).
+  return (
+    pathname === "/editor" ||
+    pathname.startsWith("/editor/") ||
+    pathname === "/studio" ||
+    pathname.startsWith("/studio/")
+  );
 }
 
 export function BottomTabBar() {

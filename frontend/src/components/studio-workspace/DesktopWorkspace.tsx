@@ -97,7 +97,7 @@ export function DesktopWorkspace({ ws }: DesktopWorkspaceProps) {
 
         <aside
           aria-label="Inspector and AI chat"
-          className="flex w-[360px] shrink-0 flex-col border-l border-border"
+          className="flex w-[420px] shrink-0 flex-col border-l border-border min-[1400px]:w-[480px]"
         >
           <div className="min-h-0 flex-1 overflow-y-auto">
             <RightPanel />

@@ -49,6 +49,18 @@ path → timeline updates from real store → undo via AI stack → op-log
 entry. Identical headless ops drive desktop button and mobile sheet;
 no new capability id (EP-001 untouched), no backend change.
 
+## D8. Auth parity for /studio (M5)
+`/studio` added to middleware PROTECTED_PREFIXES + matcher (mirrors
+`/editor`). The workspace reuses the same store/backend surface as the
+legacy editor, so it gets the same session gate. Verified: 307 →
+/signin without token. Screenshot harness mints a dev-only session
+cookie (local secret, never committed).
+
+## D9. Global BottomTabBar yields on /studio (M5)
+`isEditorPath` in BottomTabBar also matches `/studio`: the mobile
+workspace has its own tab bar, and the fixed global bar covered it.
+Additive route check; all other routes unchanged.
+
 ## D7. Reference fidelity handling (M3)
 PNG absent at baseline (AUDIT A1). Analysis anchored to founder
 description + code reality; re-measure when PNG is committed. No
