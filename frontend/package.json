@@ -11,6 +11,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:i18n": "node --experimental-strip-types --experimental-loader ./scripts/node-i18n-loader.mjs --test 'src/lib/i18n/__tests__/*.test.ts'",
+    "test:auth": "node --experimental-strip-types --experimental-loader ./scripts/node-i18n-loader.mjs --test 'src/lib/auth/__tests__/*.test.ts'",
     "test:workspace": "node --experimental-strip-types --experimental-loader ./scripts/node-i18n-loader.mjs --test 'src/components/studio-workspace/headless/__tests__/*.test.ts'"
   },
   "dependencies": {

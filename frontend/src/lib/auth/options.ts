@@ -11,6 +11,7 @@ import {
   mintBackendToken,
   SESSION_MAX_AGE,
 } from "@/lib/auth/mintBackendToken";
+import { buildSessionCookieConfig } from "@/lib/auth/sessionCookie";
 
 export { SESSION_MAX_AGE };
 
@@ -218,23 +219,10 @@ export const authOptions: NextAuthOptions = {
     maxAge: SESSION_MAX_AGE,
   },
   cookies: {
-    sessionToken: {
-      name:
-        process.env.NODE_ENV === "production"
-          ? "__Secure-next-auth.session-token"
-          : "next-auth.session-token",
-      options: {
-        httpOnly: true,
-        sameSite: "lax" as const,
-        path: "/",
-        secure: process.env.NODE_ENV === "production",
-        // Cover both www and apex on quickaishort.online
-        domain:
-          process.env.NODE_ENV === "production"
-            ? ".quickaishort.online"
-            : undefined,
-      },
-    },
+    // Host-only session cookie (no `domain` attribute) — see
+    // `./sessionCookie` for why a hardcoded custom-domain attribute broke
+    // sign-in persistence on quickaishort-ls7d.vercel.app.
+    sessionToken: buildSessionCookieConfig(),
   },
   pages: {
     signIn: "/signin",
