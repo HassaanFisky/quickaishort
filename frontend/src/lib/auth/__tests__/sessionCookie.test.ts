@@ -17,7 +17,10 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildSessionCookieConfig } from "../sessionCookie";
+import {
+  buildSessionCookieConfig,
+  type SessionCookieConfig,
+} from "../sessionCookie";
 
 test("development cookie: default name, not secure, host-only", () => {
   const cfg = buildSessionCookieConfig("development");
@@ -85,4 +88,71 @@ test("default invocation (reads process.env) yields a valid config", () => {
     `unexpected cookie name: ${cfg.name}`,
   );
   assert.equal("domain" in cfg.options, false);
+});
+
+/**
+ * Mechanical RFC 6265 §5.1.3 domain-match check (simplified to the cases
+ * that matter here): a cookie carrying a Domain attribute is only STORED by
+ * the browser when the attribute domain-matches the request host; a
+ * host-only cookie (no attribute) is always stored for its exact host.
+ * This lets the tests PROVE origin compatibility instead of asserting it.
+ */
+function domainAttributeIsStorable(host: string, domainAttr?: string): boolean {
+  if (domainAttr === undefined) return true; // host-only: valid on its exact host
+  const d = domainAttr.toLowerCase().replace(/^\./, "");
+  const h = host.toLowerCase();
+  if (h === d) return true;
+  return h.endsWith(`.${d}`) && !/^[0-9.]+$/.test(h);
+}
+
+/** The strict config type omits `domain` by design; read it tolerantly for the RFC check. */
+function cookieDomain(cfg: SessionCookieConfig): string | undefined {
+  return (cfg.options as { domain?: string }).domain;
+}
+
+const VERCEL_PRODUCTION_HOST = "quickaishort-ls7d.vercel.app";
+const FUTURE_WWW_HOST = "www.quickaishort.online";
+
+test("REGRESSION: production cookie is storable on the Vercel production origin", () => {
+  const cfg = buildSessionCookieConfig("production");
+  assert.equal(
+    domainAttributeIsStorable(VERCEL_PRODUCTION_HOST, cookieDomain(cfg)),
+    true,
+    "the session cookie must be accepted by browsers on quickaishort-ls7d.vercel.app — this is the currently accessible production host",
+  );
+});
+
+test("cookie remains storable on Vercel preview hosts and the future www domain", () => {
+  for (const host of [
+    VERCEL_PRODUCTION_HOST,
+    "quickaishort-ls7d-git-arena-abc123-hassaans-projects-444.vercel.app", // preview alias shape
+    FUTURE_WWW_HOST,
+    "localhost",
+  ]) {
+    const cfg = buildSessionCookieConfig("production");
+    assert.equal(
+      domainAttributeIsStorable(host, cookieDomain(cfg)),
+      true,
+      `host=${host}: host-only cookie must apply`,
+    );
+  }
+});
+
+test("REGRESSION: the old hardcoded attribute provably failed the Vercel origin", () => {
+  // Pins the exact pre-fix behaviour (options.ts a219acf): this is WHY
+  // sign-in could never persist on quickaishort-ls7d.vercel.app.
+  assert.equal(
+    domainAttributeIsStorable(VERCEL_PRODUCTION_HOST, ".quickaishort.online"),
+    false,
+    "Domain=.quickaishort.online must remain rejected on the vercel.app host — if this assertion ever fails, the RFC model in this test is wrong",
+  );
+});
+
+test("REGRESSION: fix does not over-correct — www attribute would still be storable on www", () => {
+  // Guards against a future fix that hardcodes an attribute and breaks the
+  // OTHER direction: Domain=.quickaishort.online is valid ON www itself,
+  // so if a domain attribute is ever reintroduced for cross-subdomain
+  // sessions, it must target quickaishort.online (never vercel.app hosts).
+  assert.equal(domainAttributeIsStorable(FUTURE_WWW_HOST, ".quickaishort.online"), true);
+  assert.equal(domainAttributeIsStorable(FUTURE_WWW_HOST, "quickaishort.online"), true);
 });
